@@ -1,21 +1,24 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import type { Product } from '@/lib/types'
 import { API_BASE, fmtCOP, IS_MOCK } from '@/lib/format'
-import { ensureAdminAuth } from '@/lib/adminAuth'
+import { ensureAdminAuth, clearAdminAuth } from '@/lib/adminAuth'
 import { setLastProducts } from '@/context/CartContext'
 import { useAuth } from '@/context/AuthContext'
 import { loadMockProductsWithFallback, deleteMockProduct } from '@/lib/mockStore'
 
 export default function AdminProducts() {
+  const nav = useNavigate()
   const { user } = useAuth()
   const [items, setItems] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string|null>(null)
 
   useEffect(() => {
-    // Pide credenciales admin al entrar a la sección (evita modal de email)
-    if (!IS_MOCK) { ensureAdminAuth().catch(()=>{}) }
+    // Verifica token admin; si no hay, redirige a la pantalla secreta
+    if (!IS_MOCK) {
+      ensureAdminAuth().catch(() => nav('/disiento/admin', { replace: true }))
+    }
     setLoading(true)
     if (IS_MOCK) {
       loadMockProductsWithFallback()
@@ -35,7 +38,10 @@ export default function AdminProducts() {
     <main className="container section">
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
         <h2 className="font-bold">Productos</h2>
-        <Link className="btn btn-primary" to="/admin/products/new">Nuevo producto</Link>
+        <div style={{ display:'flex', gap:8 }}>
+          <Link className="btn btn-primary" to="/admin/products/new">Nuevo producto</Link>
+          <button className="btn btn-ghost" onClick={()=>{ clearAdminAuth(); nav('/disiento/admin', { replace: true }) }}>Salir admin</button>
+        </div>
       </div>
       {user && (
         <div style={{ margin: '8px 0', padding: '8px 12px', border: '1px dashed var(--border)', borderRadius: 8, background:'#c4bfb8' }}>

@@ -6,6 +6,15 @@
 # Sitio principal (dominio real + www)
 disiento.com, www.disiento.com {
   encode gzip
+  header {
+    Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    X-Content-Type-Options "nosniff"
+    X-Frame-Options "DENY"
+    Referrer-Policy "no-referrer-when-downgrade"
+    Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    # Ajusta CSP según necesites. Mantiene inline CSS usado por el bundle.
+    Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https:; frame-ancestors 'none'"
+  }
   # Force HTTPS is automatic with Caddy once DNS points correctly
 
   # Route API and uploads to backend container

@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /disiento/admin
+Allow: /
+
+Sitemap: https://disiento.com/sitemap.xml
+

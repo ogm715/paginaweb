@@ -3,7 +3,7 @@ import { API_BASE, IS_MOCK } from '@/lib/format'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { loadMockProductsWithFallback, upsertMockProduct } from '@/lib/mockStore'
 import { useAuth } from '@/context/AuthContext'
-import { ensureAdminAuth } from '@/lib/adminAuth'
+import { ensureAdminAuth, clearAdminAuth } from '@/lib/adminAuth'
 import { uploadImage } from '@/lib/uploader'
 
 const CLOTHING = ['camisetas','camisas','buzos','chaquetas','gorras','accesorios'] as const
@@ -23,14 +23,18 @@ export default function AdminEdit() {
   useEffect(() => {
     let cancelled = false
     ;(async () => {
-      if (IS_MOCK) {
-        const arr = await loadMockProductsWithFallback()
-        if (!cancelled) setData(arr.find(p => p.id === id))
-      } else {
-        const auth = await ensureAdminAuth()
-        const r = await fetch(`${API_BASE}/api/admin/products/${id}`, { headers: { 'Authorization': auth } })
-        const j = await r.json()
-        if (!cancelled) setData(j)
+      try {
+        if (IS_MOCK) {
+          const arr = await loadMockProductsWithFallback()
+          if (!cancelled) setData(arr.find(p => p.id === id))
+        } else {
+          const auth = await ensureAdminAuth()
+          const r = await fetch(`${API_BASE}/api/admin/products/${id}`, { headers: { 'Authorization': auth } })
+          const j = await r.json()
+          if (!cancelled) setData(j)
+        }
+      } catch {
+        if (!cancelled) nav('/disiento/admin', { replace: true })
       }
     })()
     return () => { cancelled = true }
@@ -72,7 +76,10 @@ export default function AdminEdit() {
       }}>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
           <h2 className="font-bold">Editar producto</h2>
-          <Link className="btn btn-secondary" to="/admin/products">Volver</Link>
+          <div style={{ display:'flex', gap:8 }}>
+            <Link className="btn btn-secondary" to="/admin/products">Volver</Link>
+            <button className="btn btn-ghost" type="button" onClick={()=>{ clearAdminAuth(); nav('/disiento/admin', { replace: true }) }}>Salir admin</button>
+          </div>
         </div>
         {user && (
           <div style={{ margin: '4px 0 8px', padding: '6px 10px', border: '1px dashed var(--border)', borderRadius: 8, background:'#c4bfb8' }}>

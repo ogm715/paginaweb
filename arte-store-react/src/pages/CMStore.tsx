@@ -58,8 +58,7 @@ export default function CMStore() {
         </div>
       ) : (
         <div style={{border:'1px dashed var(--border)', borderRadius:12, padding:'1rem', background:'#0f1117'}}>
-          <p className="text-muted" style={{margin:0}}>No hay productos aún.</p>
-          <p className="text-muted" style={{margin:'6px 0 12px'}}>Usa Admin para crear productos de Disiento.</p>
+          <p className="text-muted" style={{margin:0}}>No hay productos aún. Vuelve pronto.</p>
         </div>
       )}
     </main>

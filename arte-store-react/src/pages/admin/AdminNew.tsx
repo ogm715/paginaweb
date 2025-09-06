@@ -3,7 +3,7 @@ import { API_BASE, IS_MOCK } from '@/lib/format'
 import { Link, useNavigate } from 'react-router-dom'
 import { upsertMockProduct } from '@/lib/mockStore'
 import { useAuth } from '@/context/AuthContext'
-import { ensureAdminAuth } from '@/lib/adminAuth'
+import { ensureAdminAuth, clearAdminAuth } from '@/lib/adminAuth'
 import { uploadImage } from '@/lib/uploader'
 
 const CLOTHING = ['camisetas','camisas','buzos','chaquetas','gorras','accesorios'] as const
@@ -17,7 +17,7 @@ export default function AdminNew() {
   const [cat, setCat] = useState<string>('carboncillo')
   const [sub, setSub] = useState<string>('religiosos')
   const nav = useNavigate()
-  useEffect(() => { if (!IS_MOCK) ensureAdminAuth().catch(()=>{}) }, [])
+  useEffect(() => { if (!IS_MOCK) ensureAdminAuth().catch(()=>nav('/disiento/admin', { replace: true })) }, [])
   return (
     <main className="container section">
       <form style={{ display:'grid', gap:12 }} onSubmit={async (e) => {
@@ -44,7 +44,10 @@ export default function AdminNew() {
       }}>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
           <h2 className="font-bold">Nuevo producto</h2>
-          <Link className="btn btn-secondary" to="/admin/products">Volver</Link>
+          <div style={{ display:'flex', gap:8 }}>
+            <Link className="btn btn-secondary" to="/admin/products">Volver</Link>
+            <button className="btn btn-ghost" type="button" onClick={()=>{ clearAdminAuth(); nav('/disiento/admin', { replace: true }) }}>Salir admin</button>
+          </div>
         </div>
         {user && (
           <div style={{ margin: '4px 0 8px', padding: '6px 10px', border: '1px dashed var(--border)', borderRadius: 8, background:'#c4bfb8' }}>

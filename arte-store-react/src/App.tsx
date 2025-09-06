@@ -18,6 +18,8 @@ import ArtStore from './pages/ArtStore'
 import AdminList from './pages/admin/AdminList'
 import AdminNew from './pages/admin/AdminNew'
 import AdminEdit from './pages/admin/AdminEdit'
+import AdminLogin from './pages/admin/AdminLogin'
+import RequireAdmin from './components/RequireAdmin'
 import Success from './pages/checkout/Success'
 import Failure from './pages/checkout/Failure'
 import Pending from './pages/checkout/Pending'
@@ -42,9 +44,10 @@ export default function App() {
             <Route path="/checkout/success" element={<Success />} />
             <Route path="/checkout/failure" element={<Failure />} />
             <Route path="/checkout/pending" element={<Pending />} />
-            <Route path="/admin/products" element={<AdminList />} />
-            <Route path="/admin/products/new" element={<AdminNew />} />
-            <Route path="/admin/products/:id" element={<AdminEdit />} />
+            <Route path="/admin/products" element={<RequireAdmin><AdminList /></RequireAdmin>} />
+            <Route path="/admin/products/new" element={<RequireAdmin><AdminNew /></RequireAdmin>} />
+            <Route path="/admin/products/:id" element={<RequireAdmin><AdminEdit /></RequireAdmin>} />
+            <Route path="/disiento/admin" element={<AdminLogin />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <CartPanel />

@@ -9,14 +9,22 @@ services:
       - ORIGIN=${ORIGIN:-https://disiento.com}
       - ADMIN_USER=${ADMIN_USER:-admin}
       - ADMIN_PASS=${ADMIN_PASS:-changeme}
-      # Uncomment when you have Postgres
-      # - DATABASE_URL=postgresql://user:pass@host:5432/db
+      - MP_ACCESS_TOKEN=${MP_ACCESS_TOKEN:-}
+      - DATABASE_URL=postgresql://disiento:disiento@db:5432/disiento
     ports:
       - "4000:4000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:4000/health || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
     volumes:
       - ./data/uploads:/app/public/uploads
     networks:
       - cmnet
+    depends_on:
+      db:
+        condition: service_started
 
   web:
     build: ./arte-store-react
@@ -29,10 +37,35 @@ services:
     ports:
       - "8080:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     networks:
       - cmnet
+
+  db:
+    image: postgres:16-alpine
+    container_name: cm-db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=disiento
+      - POSTGRES_USER=disiento
+      - POSTGRES_PASSWORD=disiento
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - cmnet
+
+  # Optional: enable if using watchtower also in dev
+  # watchtower:
+  #   image: containrrr/watchtower
+  #   restart: unless-stopped
+  #   volumes:
+  #     - /var/run/docker.sock:/var/run/docker.sock
+  #   command: --label-enable
 
 networks:
   cmnet:
     driver: bridge
+
+volumes:
+  pgdata:

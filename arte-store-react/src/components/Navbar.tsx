@@ -4,7 +4,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { DEPARTMENTS, CITIES_BY_DEPT } from '@/lib/geo-co'
-import { ensureAdminAuth, getAdminAuthHeader } from '@/lib/adminAuth'
+import { getAdminAuthHeader } from '@/lib/adminAuth'
 
 export default function Navbar() {
   const { count, setOpen } = useCart()
@@ -73,22 +73,12 @@ export default function Navbar() {
             🛒<span className="sr-only">Carrito</span>
             {count > 0 && <span className="badge">{count}</span>}
           </button>
-          <button
-            className="navbar__menu-link"
-            onClick={async()=>{
-              try {
-                await ensureAdminAuth()
-                setHasAdminToken(true)
-                nav('/admin/products')
-              } catch {}
-            }}
-            title={hasAdminToken ? 'Panel admin' : 'Ingresar como admin'}
-          >Admin</button>
+          {/* Botón Admin removido del menú principal */}
           <button
             className="navbar__icon-btn"
             onClick={() => { if (user) setProfileOpen(true); else setAuthOpen(true) }}
-            aria-label="Cuenta"
-            title={user ? `Perfil: ${user.name}` : 'Ingresar/Registrarse'}
+            aria-label="Mi cuenta"
+            title="Mi cuenta"
           >
             {user ? (
               <span className="font-bold">{user.name}</span>
@@ -140,8 +130,8 @@ export default function Navbar() {
                 </div>
               </div>
               <Link to="/c/hogar" className="navmobile__link" onClick={()=>setMobileOpen(false)}>Hogar</Link>
-              <Link to="/admin/products" className="navmobile__link" onClick={()=>setMobileOpen(false)}>Admin</Link>
-              <a href="#cuenta" className="navmobile__link" onClick={(e)=>{ e.preventDefault(); if (user) setProfileOpen(true); else setAuthOpen(true); setMobileOpen(false) }}>{user ? 'Mi perfil' : 'Ingresar / Registrarse'}</a>
+              {/* Enlace Admin removido del menú móvil */}
+              <a href="#cuenta" className="navmobile__link" onClick={(e)=>{ e.preventDefault(); if (user) setProfileOpen(true); else setAuthOpen(true); setMobileOpen(false) }}>Mi cuenta</a>
             </div>
           </div>
         </div>, document.body)
@@ -151,8 +141,7 @@ export default function Navbar() {
 }
 
 function AuthModal({ onClose }: { onClose: ()=>void }) {
-  const { login, register } = useAuth()
-  const [tab, setTab] = useState<'login'|'register'>('login')
+  const [tab, setTab] = useState<'login'|'register'>('register')
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
@@ -175,7 +164,7 @@ function AuthModal({ onClose }: { onClose: ()=>void }) {
           ) : (
             <>
               <button className="btn btn-primary" form="auth-register-form" type="submit">Registrarse</button>
-              <button className="btn btn-ghost" onClick={()=>setTab('login')}>Ingresar</button>
+              <button className="btn btn-ghost" onClick={()=>setTab('login')}>Iniciar sesión</button>
             </>
           )}
         </div>

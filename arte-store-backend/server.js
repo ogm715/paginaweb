@@ -14,6 +14,21 @@ const origin = process.env.ORIGIN || '*'
 const prisma = new PrismaClient()
 
 app.use(cors({ origin, credentials: true }))
+// Basic in-memory rate limiter (per IP)
+const RATE_WINDOW_MS = 60_000
+const RATE_MAX = 120
+const buckets = new Map()
+app.use((req, res, next) => {
+  try {
+    const ip = req.headers['x-forwarded-for']?.toString().split(',')[0].trim() || req.socket.remoteAddress || 'unknown'
+    const now = Date.now()
+    let b = buckets.get(ip)
+    if (!b || (now - b.ts) > RATE_WINDOW_MS) { b = { ts: now, n: 0 }; buckets.set(ip, b) }
+    b.n++
+    if (b.n > RATE_MAX) return res.status(429).json({ error: 'Too many requests' })
+  } catch {}
+  next()
+})
 app.use(express.json({ limit: '15mb' }))
 // Serve uploads statically
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -134,8 +149,42 @@ app.post('/api/checkout', async (req, res) => {
     if (insufficient.length) return res.status(409).json({ error: 'Sin stock suficiente', items: insufficient.map(i => ({ id: i.id, title: i.title, requested: i.qty, stock: i.stock })) })
     const total = enriched.reduce((a, b) => a + b.price * b.qty, 0)
     const orderId = Date.now().toString(36)
+    const mpToken = process.env.MP_ACCESS_TOKEN || ''
+    const site = (process.env.ORIGIN || '').replace(/\/$/, '') || ''
 
-    // Flujo WhatsApp: crear orden pendiente sin pasarela
+    if (mpToken && site) {
+      // Crear preferencia de MercadoPago
+      const prefBody = {
+        items: enriched.map(i => ({
+          title: i.title,
+          quantity: i.qty,
+          currency_id: 'COP',
+          unit_price: Math.round(i.price), // precio en COP (sin decimales)
+        })),
+        back_urls: {
+          success: `${site}/checkout/success?orderId=${orderId}`,
+          failure: `${site}/checkout/failure?orderId=${orderId}`,
+          pending: `${site}/checkout/pending?orderId=${orderId}`,
+        },
+        auto_return: 'approved',
+        external_reference: orderId,
+        metadata: { orderId },
+        notification_url: `${site}/api/mp/webhook`,
+      }
+      const r = await fetch('https://api.mercadopago.com/checkout/preferences', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${mpToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(prefBody),
+      })
+      if (r.ok) {
+        const pref = await r.json()
+        await prisma.order.create({ data: { id: orderId, provider: 'mp', externalId: pref.id || null, status: 'pending', totalCents: total, currency: 'COP', items: { create: enriched.map(i => ({ productId: i.id, qty: i.qty, priceCents: i.price, title: i.title })) } } })
+        return res.json({ provider: 'mp', orderId, total, currency: 'COP', items: enriched, preferenceId: pref.id, checkoutUrl: pref.init_point || pref.sandbox_init_point || null })
+      }
+      // Si falla MP, cae al flujo WhatsApp
+    }
+
+    // Flujo WhatsApp (fallback): crear orden pendiente sin pasarela
     try {
       await prisma.order.create({ data: { id: orderId, provider: 'whatsapp', status: 'pending', totalCents: total, currency: 'COP', items: { create: enriched.map(i => ({ productId: i.id, qty: i.qty, priceCents: i.price, title: i.title })) } } })
     } catch {}
